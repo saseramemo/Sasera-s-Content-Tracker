@@ -318,17 +318,19 @@ function renderBonusMissions() {
     const bonusListEl = document.getElementById('bonusMissions');
     bonusListEl.innerHTML = '';
     
-    state.bonusMissions.forEach(mission => {
+    state.bonusMissions.forEach((mission, index) => { // Tambahkan index
         const li = document.createElement('li');
         li.className = mission.completed ? 'completed' : '';
         li.innerHTML = `
             <input type="checkbox" data-id="${mission.id}" ${mission.completed ? 'checked' : ''}>
             <span>${mission.title}</span>
             <span class="xp-badge">+${mission.xp} XP</span>
+            <button class="skip-quest-btn delete-type-btn" data-index="${index}" title="Ganti Quest Ini"></button>
         `;
         bonusListEl.appendChild(li);
     });
 }
+
 
 function renderUI() {
     updateLevelProgress();
@@ -351,11 +353,9 @@ function loadState() {
     if (savedState) {
         const importedState = JSON.parse(savedState);
         
-        // Cek dan ganti contentTypes lama dengan default baru jika data lama tidak ada
         if (!importedState.contentTypes || importedState.contentTypes.length === 0) {
             importedState.contentTypes = DEFAULT_CONTENT_TYPES;
         } else {
-            // Memastikan jenis default yang baru ditambahkan ada jika save lama dimuat
             const savedTypeNames = importedState.contentTypes.map(t => t.name);
             DEFAULT_CONTENT_TYPES.forEach(defaultType => {
                 if (!savedTypeNames.includes(defaultType.name)) {
@@ -364,15 +364,15 @@ function loadState() {
             });
         }
         
+        // Pastikan bonusMissions selalu ada 3 saat load
         if (!importedState.bonusMissions || importedState.bonusMissions.length === 0) {
             importedState.bonusMissions = getRandomQuests(3, []);
         }
 
         state = importedState;
     } else {
-        // Jika tidak ada save, pastikan 3 quest awal dibuat
         state.contentTypes = DEFAULT_CONTENT_TYPES;
-        state.bonusMissions = getRandomQuests(3, []);
+        state.bonusMissions = getRandomQuests(3, []); // INISIALISASI QUESTS
     }
     renderUI();
 }
@@ -402,7 +402,44 @@ document.getElementById('contentForm').addEventListener('submit', function(e) {
     }
 });
 
+// Event Handler untuk SKIP QUEST BARU
+document.getElementById('bonusMissions').addEventListener('click', function(e) {
+    const skipBtn = e.target.closest('.skip-quest-btn');
 
+    if (skipBtn) {
+        const index = parseInt(skipBtn.dataset.index);
+        const missionToSkip = state.bonusMissions[index];
+
+        if (!missionToSkip) return;
+        
+        showModal(
+            `Yakin ingin mengganti Quest "${missionToSkip.title}"? Quest ini akan dihapus dan Quest baru akan muncul.`,
+            'Lewati Quest',
+            [
+                { 
+                    text: 'YA', 
+                    className: 'ya-btn', 
+                    action: () => {
+                        // 1. Hapus quest yang di-skip
+                        state.bonusMissions.splice(index, 1);
+                        
+                        // 2. Tambahkan quest baru
+                        const newQuest = getRandomQuests(1, state.bonusMissions);
+                        state.bonusMissions.push(...newQuest);
+                        
+                        saveState();
+                        showNotification(`Quest "${missionToSkip.title}" telah dilewati. Quest baru telah ditambahkan.`, 'QUEST DILEWATI');
+                    }
+                },
+                { 
+                    text: 'TIDAK', 
+                    className: 'tidak-btn', 
+                    action: () => {} 
+                }
+            ]
+        );
+    }
+});
 document.getElementById('bonusMissions').addEventListener('change', function(e) {
     if (e.target.type === 'checkbox') {
         const missionId = parseInt(e.target.dataset.id);
