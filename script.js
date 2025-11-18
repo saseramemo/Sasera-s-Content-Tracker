@@ -4,7 +4,7 @@ const MAX_LEVEL = 100;
 const BASE_XP_NEXT_LEVEL = 100;
 const XP_MULTIPLIER = 1.15; 
 
-// --- DAFTAR SEMUA QUESTS (Sama) ---
+// --- DAFTAR SEMUA QUESTS ---
 const ALL_QUESTS_MASTER = [
     { id: 101, title: "Luncurkan Trailer Seri Baru", xp: 1000 },
     { id: 102, title: "Kolaborasi dengan Kreator Lain", xp: 1500 },
@@ -28,34 +28,35 @@ const ALL_QUESTS_MASTER = [
     { id: 120, title: "Buat 10 Pin Pinterest untuk Promosi", xp: 280 },
     { id: 121, title: "Upgrade Perangkat Lunak Editing", xp: 90 },
     { id: 122, title: "Buat Musik Intro/Outro Original", xp: 1200 },
-    { id: 123, title: "Buat 7 *Hook* Video yang Menarik", xp: 320 },
+    { id: 123, title: "Buat 7 Hook Video yang Menarik", xp: 320 },
     { id: 124, title: "Buat Riset Kata Kunci Lanjutan", xp: 180 },
     { id: 125, title: "Rancang Pakaian/Merchandise Custom", xp: 900 },
     { id: 126, title: "Pelajari Teknik Color Grading Baru", xp: 420 },
     { id: 127, title: "Ubah Tampilan OBS/Streaming Overlay", xp: 380 },
-    { id: 128, title: "Buat *Patreon Tier* Baru", xp: 650 },
+    { id: 128, title: "Buat Patreon Tier Baru", xp: 650 },
     { id: 129, title: "Capai 100 Subscriber Baru dalam Seminggu", xp: 1800 },
     { id: 130, title: "Buat Jadwal Konten 1 Bulan Penuh", xp: 500 },
     { id: 131, title: "Desain Ikon Sosial Media Custom", xp: 130 },
     { id: 132, title: "Riset Trend Game Terbaru", xp: 70 },
     { id: 133, title: "Buat 5 Tagar Khusus Channel", xp: 50 },
     { id: 134, title: "Setup Fitur Keanggotaan YouTube", xp: 210 },
-    { id: 135, title: "Jadikan Video Tertentu *Unlisted*", xp: 30 }
+    { id: 135, title: "Jadikan Video Tertentu Unlisted", xp: 30 }
 ];
 
-// --- FUNGSI UTILITY QUEST (Sama) ---
+// --- FUNGSI UTILITY QUEST ---
 function getRandomQuests(count, currentQuests) {
     const currentIds = currentQuests.map(q => q.id);
     const availableQuests = ALL_QUESTS_MASTER.filter(q => !currentIds.includes(q.id));
 
     let pool = availableQuests.length > 0 ? availableQuests : ALL_QUESTS_MASTER.filter(q => !currentIds.includes(q.id));
 
-    let questsToAdd = [];
+    // Fisher-Yates shuffle
     for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
     }
 
+    let questsToAdd = [];
     for (let i = 0; i < count; i++) {
         if (pool[i]) {
             if (!questsToAdd.some(q => q.id === pool[i].id)) {
@@ -66,7 +67,7 @@ function getRandomQuests(count, currentQuests) {
     return questsToAdd;
 }
 
-// --- DEFAULT CONTENT TYPES BARU ---
+// --- DEFAULT CONTENT TYPES ---
 const DEFAULT_CONTENT_TYPES = [
     { name: "Minecraft Hardcore", xp: 150, category: "Minecraft" },
     { name: "Shorts Video", xp: 30, category: "Pendek" },
@@ -80,11 +81,11 @@ let state = {
     level: 1,
     xp: 0,
     history: [], 
-    contentTypes: DEFAULT_CONTENT_TYPES, // Menggunakan default baru
-    bonusMissions: [] // Akan diinisialisasi di loadState
+    contentTypes: DEFAULT_CONTENT_TYPES, 
+    bonusMissions: [] 
 };
 
-// ... (Kode showModal, showNotification, getXPForNextLevel, updateLevelProgress, deleteContent, setXPManually tetap sama) ...
+// --- MODAL & NOTIFIKASI ---
 const modalOverlay = document.getElementById('customModal');
 const modalMessage = document.getElementById('modalMessage');
 const modalActions = document.getElementById('modalActions');
@@ -120,6 +121,7 @@ function showNotification(message, title = 'Notifikasi') {
     }]);
 }
 
+// --- LOGIKA LEVEL & XP ---
 function getXPForNextLevel(level) {
     if (level >= MAX_LEVEL) return Infinity;
     return Math.floor(BASE_XP_NEXT_LEVEL * Math.pow(XP_MULTIPLIER, level - 1));
@@ -130,6 +132,8 @@ function updateLevelProgress() {
     let leveledDown = false;
     
     let xpToNextLevel = getXPForNextLevel(state.level);
+    
+    // Level Up Check
     while (state.xp >= xpToNextLevel && state.level < MAX_LEVEL) {
         state.xp -= xpToNextLevel; 
         state.level += 1;
@@ -137,6 +141,7 @@ function updateLevelProgress() {
         leveledUp = true;
     }
     
+    // Level Down Check
     while (state.level > 1) {
         const xpRequiredForCurrentLevel = getXPForNextLevel(state.level - 1);
         
@@ -169,6 +174,7 @@ function updateLevelProgress() {
     levelBarEl.textContent = `${Math.round(progressPercent)}%`;
 }
 
+// --- LOGIKA HAPUS KONTEN/JENIS KONTEN ---
 function deleteContent(index) {
     const itemToDelete = state.history[index];
 
@@ -199,33 +205,8 @@ function deleteContent(index) {
     }
 }
 
-function setXPManually() {
-    const inputEl = document.getElementById('manualXPInput');
-    const newTotalXP = parseInt(inputEl.value);
-
-    if (isNaN(newTotalXP) || newTotalXP < 0) {
-        showNotification("Masukkan nilai XP total yang valid (angka positif).");
-        inputEl.placeholder = 'Set total XP Points';
-        return;
-    }
-    
-    state.level = 1; 
-    state.xp = newTotalXP;
-
-    updateLevelProgress(); 
-    
-    saveState();
-    showNotification(`XP berhasil diatur menjadi ${newTotalXP}. Level dan progres dihitung ulang.`);
-    inputEl.value = '';
-}
-// ----------------------------------------------------------------------
-
-
-// --- FUNGSI BARU: Hapus Jenis Konten ---
 function deleteContentType(index) {
     const typeToDelete = state.contentTypes[index];
-
-    // Cek apakah jenis konten yang akan dihapus adalah jenis konten default (yang tidak boleh dihapus)
     const isDefault = DEFAULT_CONTENT_TYPES.some(d => d.name === typeToDelete.name);
     
     if (isDefault) {
@@ -255,6 +236,26 @@ function deleteContentType(index) {
     );
 }
 
+function setXPManually() {
+    const inputEl = document.getElementById('manualXPInput');
+    const newTotalXP = parseInt(inputEl.value);
+
+    if (isNaN(newTotalXP) || newTotalXP < 0) {
+        showNotification("Masukkan nilai XP total yang valid (angka positif).");
+        inputEl.placeholder = 'Set total XP Points';
+        return;
+    }
+    
+    state.level = 1; 
+    state.xp = newTotalXP;
+
+    updateLevelProgress(); 
+    
+    saveState();
+    showNotification(`XP berhasil diatur menjadi ${newTotalXP}. Level dan progres dihitung ulang.`);
+    inputEl.value = '';
+}
+
 
 // --- FUNGSI UI RENDERING ---
 
@@ -275,16 +276,12 @@ function renderActiveTypesList() {
     
     state.contentTypes.forEach((type, index) => {
         const li = document.createElement('li');
-        
-        // Tentukan apakah jenis konten ini adalah default
         const isDefault = DEFAULT_CONTENT_TYPES.some(d => d.name === type.name);
         
-        // Tambahkan tombol hapus hanya jika BUKAN default
         let deleteBtnHtml = '';
         if (!isDefault) {
             deleteBtnHtml = `<button class="delete-type-btn" data-index="${index}">Hapus</button>`;
         } else {
-            // Beri label Default untuk konten bawaan
             deleteBtnHtml = `<span style="color: #FF9900; font-style: italic;">(Default)</span>`;
         }
         
@@ -318,14 +315,14 @@ function renderBonusMissions() {
     const bonusListEl = document.getElementById('bonusMissions');
     bonusListEl.innerHTML = '';
     
-    state.bonusMissions.forEach((mission, index) => { // Tambahkan index
+    state.bonusMissions.forEach((mission, index) => {
         const li = document.createElement('li');
         li.className = mission.completed ? 'completed' : '';
         li.innerHTML = `
             <input type="checkbox" data-id="${mission.id}" ${mission.completed ? 'checked' : ''}>
             <span>${mission.title}</span>
             <span class="xp-badge">+${mission.xp} XP</span>
-            <button class="skip-quest-btn delete-type-btn" data-index="${index}" title="Ganti Quest Ini"></button>
+            <button class="skip-quest-btn" data-index="${index}" title="Ganti Quest Ini"></button>
         `;
         bonusListEl.appendChild(li);
     });
@@ -356,6 +353,7 @@ function loadState() {
         if (!importedState.contentTypes || importedState.contentTypes.length === 0) {
             importedState.contentTypes = DEFAULT_CONTENT_TYPES;
         } else {
+            // Memastikan default content types tidak terhapus
             const savedTypeNames = importedState.contentTypes.map(t => t.name);
             DEFAULT_CONTENT_TYPES.forEach(defaultType => {
                 if (!savedTypeNames.includes(defaultType.name)) {
@@ -364,7 +362,7 @@ function loadState() {
             });
         }
         
-        // Pastikan bonusMissions selalu ada 3 saat load
+        // Memastikan bonusMissions selalu ada 3 saat load
         if (!importedState.bonusMissions || importedState.bonusMissions.length === 0) {
             importedState.bonusMissions = getRandomQuests(3, []);
         }
@@ -402,7 +400,7 @@ document.getElementById('contentForm').addEventListener('submit', function(e) {
     }
 });
 
-// Event Handler untuk SKIP QUEST BARU
+// Event Handler untuk SKIP QUEST dan COMPLETE QUEST
 document.getElementById('bonusMissions').addEventListener('click', function(e) {
     const skipBtn = e.target.closest('.skip-quest-btn');
 
@@ -440,6 +438,7 @@ document.getElementById('bonusMissions').addEventListener('click', function(e) {
         );
     }
 });
+
 document.getElementById('bonusMissions').addEventListener('change', function(e) {
     if (e.target.type === 'checkbox') {
         const missionId = parseInt(e.target.dataset.id);
@@ -490,7 +489,7 @@ document.getElementById('bonusMissions').addEventListener('change', function(e) 
                     }
                 ]
             );
-             return;
+            return;
         }
         
         saveState();
